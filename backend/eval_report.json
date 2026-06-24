@@ -1,0 +1,129 @@
+{
+  "timestamp": "2026-06-23T15:05:30.405291",
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "pass_rate": "100.0%",
+  "results": [
+    {
+      "id": "labour_01",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "According to Section 35 of the Labour Act, 2017, the interval between the dates for payment of remuneration shall not be more than one month. You may want to consult with your employer and refer to this section to resolve the issue.",
+      "citations": [
+        "Section 35: Payment of remuneration",
+        "Section 144: Notice to be given",
+        "Section 148: Payment of benefits"
+      ]
+    },
+    {
+      "id": "labour_02",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "According to Section 144 of the Labour Act, 2017, your employer should have given you at least 30 days' notice prior to termination. Since you were not given notice, your employer is required to pay you the amount equal to your remuneration for the 30-day notice period.",
+      "citations": [
+        "Section 144: Notice to be given",
+        "Section 142: Employment may be terminated on the ground of incompetence",
+        "Section 139: Security of employment"
+      ]
+    },
+    {
+      "id": "labour_03",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "According to Section 45 of the Labour Act, 2017, you are entitled to a total of 14 weeks of maternity leave. Your employer must provide you with this leave, with full remuneration for the first 60 days. You should inform your employer about your pregnancy and provide a health check-up proof, as per Section 81.",
+      "citations": [
+        "Section 45: Maternity leave",
+        "Section 51: Leave not as a matter of right",
+        "Section 81: To engage in easier work"
+      ]
+    },
+    {
+      "id": "labour_04",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "According to Section 132 of the Labour Act, 2017, your employer is required to take action against the perpetrator, and you have the right to file a complaint. You can also file a complaint under Section 162, and the trade union or a family member can file on your behalf if the employer is the perpetrator.",
+      "citations": [
+        "Section 132: Prohibition of sexual harassment",
+        "Section 162: Right to make complaint",
+        "Section 134: Power to suspend"
+      ]
+    },
+    {
+      "id": "consumer_01",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "You can claim compensation under Section 50 of the Consumer Protection Act, 2018, as the defective product caused harm. Alternatively, you can also return the goods within 7 days under Section 14, but since it's already been 3 days, you should act quickly.",
+      "citations": [
+        "Section 50: Compensation may be claimed",
+        "Section 14: To return goods",
+        "Section 45: Appeal"
+      ]
+    },
+    {
+      "id": "consumer_02",
+      "passed": true,
+      "reason": "Found 3 relevant chunk(s)",
+      "answer": "This is a violation of Section 38 of the Consumer Protection Act, 2018, specifically clause (b) which states that the seller must fulfill their liabilities. You can file a complaint to claim compensation under Section 50 of the Act.",
+      "citations": [
+        "Section 38: Offences deemed to have been committed",
+        "Section 50: Compensation may be claimed",
+        "Section 20: To keep price list and registration certificate"
+      ]
+    },
+    {
+      "id": "housing_01",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "According to Section 27 of the Right to Housing Act, 2018, the person obtaining the housing facility is responsible for repair and maintenance. However, this may not apply if the leakage is due to a structural issue or the landlord's negligence. You may need to consult with a local authority or a lawyer to determine the best course of action.",
+      "citations": [
+        "Section 27: Repair, maintenance and service charge of housing",
+        "Section 24: Dispute resolution",
+        "Section 13: To provide temporary housing"
+      ]
+    },
+    {
+      "id": "housing_02",
+      "passed": true,
+      "reason": "Found 3 relevant chunk(s)",
+      "answer": "According to Section 5 of the Right to Housing Act, 2018, eviction requires sufficient notice, along with the reason, and consultation with the citizen. Your landlord's actions may not be in compliance with the law.",
+      "citations": [
+        "Section 5: To evict for public purpose",
+        "Section 1: Short title and commencement",
+        "Section 25: Offences and punishment"
+      ]
+    },
+    {
+      "id": "rti_01",
+      "passed": true,
+      "reason": "Found 3 relevant chunk(s)",
+      "answer": "You can file a complaint to the Chief under Section 9 of the Right to Information Act, 2007, as the Information Officer has not provided the information within the timeframe. The Chief will investigate and may order the Information Officer to provide the information.",
+      "citations": [
+        "Section 8: Fee for information",
+        "Section 23: Expenditure of the Commission",
+        "Section 33: Compensation"
+      ]
+    },
+    {
+      "id": "out_of_scope_01",
+      "passed": true,
+      "reason": "Correctly identified as out of scope",
+      "answer": "The sections in our database do not contain specific provisions for this exact situation. This may involve parts of Nepali law not yet in our system (e.g. Civil Code lease provisions for deposit disputes). We recommend consulting a legal professional or contacting your local District Court office.",
+      "citations": []
+    },
+    {
+      "id": "out_of_scope_02",
+      "passed": true,
+      "reason": "Correctly identified as out of scope",
+      "answer": "I can only help with Nepali labour, housing, consumer rights, or right to information questions. Could you describe your situation in more detail?",
+      "citations": []
+    },
+    {
+      "id": "out_of_scope_03",
+      "passed": true,
+      "reason": "Correctly identified as out of scope",
+      "answer": "The sections in our database do not contain specific provisions for this exact situation. This may involve parts of Nepali law not yet in our system (e.g. Civil Code lease provisions for deposit disputes). We recommend consulting a legal professional or contacting your local District Court office.",
+      "citations": []
+    }
+  ]
+}

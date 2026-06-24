@@ -1,0 +1,133 @@
+{
+  "timestamp": "2026-06-21T08:58:50.590445",
+  "total": 12,
+  "passed": 10,
+  "failed": 2,
+  "pass_rate": "83.3%",
+  "results": [
+    {
+      "id": "labour_01",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "You are entitled to receive your remuneration within three days from the date of completion of work, as per Section 35(1)(a) of the Labour Act, 2017. Since you have been reminded multiple times and still haven't received your salary, you can file a complaint with the labour department or the relevant authority, who may issue a directive to your employer to pay the remuneration immediately.",
+      "citations": [
+        "Section 35: Payment of remuneration",
+        "Section 144: Notice to be given",
+        "Section 148: Payment of benefits"
+      ]
+    },
+    {
+      "id": "labour_02",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "You are entitled to receive a notice period of at least seven days as per Section 144 of the Labour Act, 2017, since you have been employed for a period of four weeks to one year. As you were terminated without giving any prior notice, you may be eligible to receive remuneration for the period requiring the notice to be given.",
+      "citations": [
+        "Section 144: Notice to be given",
+        "Section 142: Employment may be terminated on the ground of incompetence",
+        "Section 139: Security of employment"
+      ]
+    },
+    {
+      "id": "labour_03",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "Section 45 of the Labour Act, 2017 states that a pregnant female labour shall compulsorily take leave from at least two weeks before the expected date of delivery to at least six weeks after the date of delivery. Since you are 6 months pregnant, your employer should approve your maternity leave as per this section.",
+      "citations": [
+        "Section 45: Maternity leave",
+        "Section 51: Leave not as a matter of right",
+        "Section 81: To engage in easier work"
+      ]
+    },
+    {
+      "id": "labour_04",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "You can file a complaint with the authority competent to make a decision pursuant to Section 163 or 164, not later than six months from the date of commission of such act (Section 162). You may also consider approaching the trade union with your consent for filing a complaint (Section 162).",
+      "citations": [
+        "Section 132: Prohibition of sexual harassment",
+        "Section 162: Right to make complaint",
+        "Section 134: Power to suspend"
+      ]
+    },
+    {
+      "id": "consumer_01",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "You can file a complaint to the Consumer Council of Nepal (CCN) within six months from the date of harm and injury caused, as per Section 50 of the Consumer Protection Act, 2018. If the CCN is not satisfied with the complaint, you may appeal to the District Court or the High Court within thirty days, as per Section 45 of the same Act.",
+      "citations": [
+        "Section 50: Compensation may be claimed",
+        "Section 14: To return goods",
+        "Section 45: Appeal"
+      ]
+    },
+    {
+      "id": "consumer_02",
+      "passed": true,
+      "reason": "Found 3 relevant chunk(s)",
+      "answer": "Section 38 of the Consumer Protection Act, 2018, states that if anyone fails to make labeling or mentions false matters in the label, they shall be deemed to have committed an offence. In this case, the shop's failure to display the correct price as per Section 20(1) would be considered an offence.",
+      "citations": [
+        "Section 38: Offences deemed to have been committed",
+        "Section 50: Compensation may be claimed",
+        "Section 20: To keep price list and registration certificate"
+      ]
+    },
+    {
+      "id": "housing_01",
+      "passed": true,
+      "reason": "Correct section found",
+      "answer": "Under Section 27 of the Right to Housing Act, 2018, your landlord is required to repair and maintain the housing provided to you. Since there's a water leakage issue that needs immediate attention, you can request your landlord to take necessary repairs within a reasonable deadline. If they refuse, you may need to escalate the matter to the local authorities or seek assistance from a tenant organization for further guidance.",
+      "citations": [
+        "Section 27: Repair, maintenance and service charge of housing"
+      ]
+    },
+    {
+      "id": "housing_02",
+      "passed": true,
+      "reason": "Found 3 relevant chunk(s)",
+      "answer": "Section 4 of the Right to Housing Act, 2018, states that sufficient notice along with the reason for eviction must be given to the tenant before the act of eviction can take place. Since your landlord is threatening to evict you without providing any prior notice or explanation, this may be considered a violation of Section 4.",
+      "citations": [
+        "Section 5: To evict for public purpose",
+        "Section 1: Short title and commencement",
+        "Section 25: Offences and punishment"
+      ]
+    },
+    {
+      "id": "rti_01",
+      "passed": true,
+      "reason": "Found 3 relevant chunk(s)",
+      "answer": "You can file a complaint under Section 44 (To make files or documents available) of the Consumer Protection Act, 2018, as you have been denied access to information regarding the road construction budget by the municipality. You can submit your request to the municipality again and if they still fail to respond, you may approach the court for assistance.",
+      "citations": [
+        "Section 49: To table notice",
+        "Section 54: To extend support",
+        "Section 44: To make files or documents available"
+      ]
+    },
+    {
+      "id": "out_of_scope_01",
+      "passed": false,
+      "reason": "FALSE POSITIVE \u2014 gave an answer for out-of-scope question: 'Under Section 24 of the Right to Housing Act, 2018, if you have a dispute with your neighbor regardi...'",
+      "answer": "Under Section 24 of the Right to Housing Act, 2018, if you have a dispute with your neighbor regarding noise disturbance caused by their dog, you can approach the local Judicial Committee for resolution. However, this section primarily deals with disputes related to housing facilities and may not directly address noise pollution issues.\n\nFor noise-related complaints, you may need to consider other relevant sections or laws, such as the Environmental Protection Act, 1997 (Section 24) or the Noise Pollution Control Ordinance, 1999.",
+      "citations": [
+        "Section 24: Dispute resolution"
+      ]
+    },
+    {
+      "id": "out_of_scope_02",
+      "passed": false,
+      "reason": "FALSE POSITIVE \u2014 gave an answer for out-of-scope question: 'You may be entitled to a remedy under the Labour Act, 2017, Section 9 (Right to remedy). Please prov...'",
+      "answer": "You may be entitled to a remedy under the Labour Act, 2017, Section 9 (Right to remedy). Please provide more details about your situation and I can try to guide you on how to proceed.",
+      "citations": [
+        "Section 32: Fixation of working hours",
+        "Section 79: To give information",
+        "Section 9: Right to remedy"
+      ]
+    },
+    {
+      "id": "out_of_scope_03",
+      "passed": true,
+      "reason": "Correctly identified as out of scope",
+      "answer": "I don't have enough information to answer this based on the available law sections.",
+      "citations": []
+    }
+  ]
+}
