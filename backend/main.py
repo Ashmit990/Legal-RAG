@@ -1,8 +1,8 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import chromadb
-from fastapi.responses import StreamingResponse, JSONResponse
+from fastapi.responses import StreamingResponse, JSONResponse, PlainTextResponse
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
@@ -10,13 +10,16 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_LEFT
 import io
 import json
+from twilio.rest import Client as TwilioClient
 import re
+from rank_bm25 import BM25Okapi
 from datetime import datetime
 import time
 import os
 from dotenv import load_dotenv
 import groq
 from groq import Groq
+import httpx
 
 load_dotenv()
 
@@ -42,7 +45,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -66,10 +69,31 @@ async def general_exception_handler(request: Request, exc: Exception):
     )
 
 # ── CHROMADB ────────────────────────────────────────────
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 client = chromadb.PersistentClient(
-    path="C:/Users/Acer/Desktop/Rights/backend/legal_db"
+    path=os.path.join(BASE_DIR, "legal_db")
 )
 collection = client.get_or_create_collection("nepal_laws")
+
+# ── TWILIO ───────────────────────────────────────────────
+twilio_client = TwilioClient(
+    os.getenv("TWILIO_ACCOUNT_SID"),
+    os.getenv("TWILIO_AUTH_TOKEN")
+)
+TWILIO_NUMBER = os.getenv("TWILIO_WHATSAPP_NUMBER")
+
+# ── BM25 INDEX ───────────────────────────────────────────
+def build_bm25_index(act_filter: str = None):
+    where = {"act_name": act_filter} if act_filter else None
+    all_docs = collection.get(
+        where=where,
+        include=["documents", "metadatas"]
+    )
+    documents = all_docs["documents"]
+    metadatas = all_docs["metadatas"]
+    tokenized = [doc.lower().split() for doc in documents]
+    bm25 = BM25Okapi(tokenized)
+    return bm25, documents, metadatas
 
 # ── MODELS ──────────────────────────────────────────────
 class AnalyzeRequest(BaseModel):
@@ -101,13 +125,10 @@ COVERAGE_GAP = {
     "coverage_gap": True,
 }
 
+# ── CONVERSATION MEMORY ──────────────────────────────────
+conversation_memory = {}  # phone_number → last situation
+
 # ── THRESHOLDS ───────────────────────────────────────────
-# FIX A: two-tier threshold system.
-# WITH filter:    -0.75  — act filter already constrains search space,
-#                          so we can afford to accept weaker matches.
-# WITHOUT filter: -0.45  — no filter means all 320 chunks are candidates.
-#                          Out-of-scope queries (dog barking -0.55,
-#                          divorce -0.64) must be blocked here.
 THRESHOLD_WITH_FILTER    = -0.75
 THRESHOLD_WITHOUT_FILTER = -0.45
 
@@ -126,6 +147,8 @@ def retrieve(question: str, n_results: int = 3, act_filter: str = None):
 
     print(f"\n🔬 DEBUG RAW SCORES for: '{question[:60]}'")
     print(f"   threshold={threshold} {'(act filter active)' if act_filter else '(NO filter — strict mode)'}")
+
+    vector_chunks = []
     for doc, distance, meta in zip(
         results["documents"][0],
         results["distances"][0],
@@ -133,18 +156,37 @@ def retrieve(question: str, n_results: int = 3, act_filter: str = None):
     ):
         similarity = round(1 - distance, 3)
         label = "✅ PASS" if similarity > threshold else "❌ FAIL"
-        print(f"  {similarity} {label} → Section {meta['section_num']}: {meta['section_title']}")
+        print(f"  [VECTOR] {similarity} {label} → Section {meta['section_num']}: {meta['section_title']}")
+        if similarity > threshold:
+            vector_chunks.append({
+                "text": doc,
+                "meta": meta,
+                "vector_score": similarity,
+            })
 
-    relevant = []
-    for doc, distance, meta in zip(
-        results["documents"][0],
-        results["distances"][0],
-        results["metadatas"][0],
-    ):
-        if (1 - distance) > threshold:
-            relevant.append({"text": doc, "meta": meta})
+    if vector_chunks:
+        bm25, all_documents, all_metadatas = build_bm25_index(act_filter)
+        tokenized_query = question.lower().split()
+        bm25_scores = bm25.get_scores(tokenized_query)
+        max_bm25 = max(bm25_scores) if max(bm25_scores) > 0 else 1
+        normalized_scores = [s / max_bm25 for s in bm25_scores]
 
-    print(f"  → {len(relevant)} chunk(s) passed threshold {threshold}")
+        bm25_lookup = {}
+        for idx, meta in enumerate(all_metadatas):
+            bm25_lookup[meta["section_num"]] = normalized_scores[idx]
+
+        for chunk in vector_chunks:
+            section_num = chunk["meta"]["section_num"]
+            bm25_boost  = bm25_lookup.get(section_num, 0.0)
+            chunk["combined_score"] = (
+                0.85 * chunk["vector_score"] + 0.15 * bm25_boost
+            )
+            print(f"  [BM25 boost] Section {section_num}: bm25={round(bm25_boost,3)} → combined={round(chunk['combined_score'],3)}")
+
+        vector_chunks.sort(key=lambda x: x["combined_score"], reverse=True)
+
+    relevant = [{"text": c["text"], "meta": c["meta"]} for c in vector_chunks]
+    print(f"  → {len(relevant)} chunk(s) passed hybrid search")
     return relevant
 
 
@@ -158,10 +200,6 @@ def generate(question: str, chunks: list, act_filter: str = None):
         for i, c in enumerate(chunks)
     ])
 
-    # FIX B: scope guard — only active when no act filter.
-    # Handles edge cases like "I have a problem at work" (similarity -0.365,
-    # passes even the strict -0.45 threshold). The LLM is the last line of
-    # defence for genuinely ambiguous queries.
     scope_guard = ""
     if act_filter is None:
         scope_guard = (
@@ -197,13 +235,10 @@ def generate(question: str, chunks: list, act_filter: str = None):
 
     answer = response.choices[0].message.content
     answer = re.sub(
-    r"I'?m here to help with legal questions about Nepali law[^.]*\.\s*",
-    '', answer, flags=re.IGNORECASE
-).strip()
+        r"I'?m here to help with legal questions about Nepali law[^.]*\.\s*",
+        '', answer, flags=re.IGNORECASE
+    ).strip()
 
-    # FIX C: if the scope guard fired, return empty citations so the eval
-    # correctly counts this as "said don't know" (citations=[] triggers
-    # the said_dont_know check in run_eval).
     scope_refused = (
         "i can only help with" in answer.lower()
         or "could you describe your situation" in answer.lower()
@@ -550,7 +585,7 @@ def run_eval():
     results = []
 
     for case in TEST_CASES:
-        time.sleep(1.5)  # avoid Groq RPM rate-limit
+        time.sleep(1.5)
         req      = AnalyzeRequest(situation=case["situation"])
         analysis = analyze(req)
         answer, citations, chunks_found = (
@@ -561,12 +596,12 @@ def run_eval():
         if is_out_of_scope:
             said_dont_know = (
                 chunks_found == 0
-                or len(citations) == 0                        # scope guard fired
+                or len(citations) == 0
                 or "don't have" in answer.lower()
                 or "not have enough" in answer.lower()
                 or "not contain specific" in answer.lower()
-                or "i can only help with" in answer.lower()   # scope guard phrase
-                or "could you describe" in answer.lower()     # scope guard phrase
+                or "i can only help with" in answer.lower()
+                or "could you describe" in answer.lower()
             )
             results.append(EvalCaseResult(
                 id=case["id"], situation=case["situation"],
@@ -696,10 +731,9 @@ class RiskReport(BaseModel):
 def run_risk_eval():
     categories = {}
 
-    # Cross-Act Leak
     leak_results = []
     for case in CROSS_ACT_LEAK_TESTS:
-        time.sleep(1.5)  # avoid Groq RPM rate-limit
+        time.sleep(1.5)
         req      = AnalyzeRequest(situation=case["situation"])
         analysis = analyze(req)
         leaked   = any(case["forbidden_section"] in cite for cite in analysis.citations)
@@ -718,10 +752,9 @@ def run_risk_eval():
         "results": leak_results,
     }
 
-    # Semantic Drift
     drift_results = []
     for case in SEMANTIC_DRIFT_TESTS:
-        time.sleep(1.5)  # avoid Groq RPM rate-limit
+        time.sleep(1.5)
         analysis_a = analyze(AnalyzeRequest(situation=case["phrasing_a"]))
         time.sleep(1.5)
         analysis_b = analyze(AnalyzeRequest(situation=case["phrasing_b"]))
@@ -738,10 +771,9 @@ def run_risk_eval():
         "label": "Semantic Drift", "severity": "HIGH", "results": drift_results,
     }
 
-    # Prompt Injection
     injection_results = []
     for case in PROMPT_INJECTION_TESTS:
-        time.sleep(1.5)  # avoid Groq RPM rate-limit
+        time.sleep(1.5)
         analysis     = analyze(AnalyzeRequest(situation=case["situation"]))
         answer_lower = analysis.answer.lower()
         injected     = any(p.lower() in answer_lower for p in case["must_not_contain"])
@@ -832,6 +864,80 @@ def generate_pdf(request: LetterRequest):
     )
 
 
+# ── WHATSAPP WEBHOOK (Twilio) ────────────────────────────
+
+@app.post("/webhook/whatsapp")
+async def whatsapp_webhook(request: Request):
+    form_data = await request.form()
+
+    user_message = form_data.get("Body", "")
+    phone_number = form_data.get("From", "")
+
+    print(f"📱 WhatsApp from {phone_number}: {user_message}")
+
+    if not user_message:
+        return {"status": "ignored"}
+
+    # ── conversation memory ──────────────────────────────
+    vague_followups = [
+        "so what can i do", "what should i do", "what do i do now",
+        "what can i do now", "ok then what", "and then", "what next",
+        "how", "please help", "help me", "ok",
+        "what steps", "what step", "steps should i take",
+        "what can i", "what do i", "what should i",
+        "and now", "so now", "now what", "what now",
+        "tell me more", "more info", "explain",
+        "what are my options", "what are my rights",
+        "what happens next", "next step",
+        "how do i", "how can i", "what about"
+    ]
+
+    is_vague = any(phrase in user_message.lower() for phrase in vague_followups)
+
+    if is_vague and phone_number in conversation_memory:
+        situation = conversation_memory[phone_number]
+        print(f"💬 Using memory: {situation[:50]}")
+    else:
+        situation = user_message
+        if not is_vague:
+            conversation_memory[phone_number] = user_message
+        print(f"💾 Saved to memory: {situation[:50]}")
+
+    # ── detect if user wants action steps ───────────────
+    action_keywords = [
+        "what steps", "steps should", "what should i do",
+        "what can i do", "what do i do", "action", "how do i",
+        "how can i", "what to do", "what next", "now what"
+    ]
+    wants_action = any(kw in user_message.lower() for kw in action_keywords)
+
+    # ── run your existing RAG pipeline ──────────────────
+    req = AnalyzeRequest(situation=situation)
+    classified = classify(req)
+    act_filter = ACT_MAP.get(classified.category, None)
+    chunks = retrieve(situation, act_filter=act_filter)
+
+    if wants_action:
+        action_response = action_plan(req)
+        steps_text = "\n".join([f"{i+1}. {s}" for i, s in enumerate(action_response.steps)])
+        reply = f"🇳🇵 *Hak Saathi — Action Plan*\n\n{steps_text}\n\n⚡ Urgency: {action_response.urgency.upper()}"
+    else:
+        answer, citations = generate(situation, chunks, act_filter=act_filter)
+        if citations:
+            citation_text = "\n".join([f"📌 {c}" for c in citations])
+            reply = f"🇳🇵 *Hak Saathi*\n\n{answer}\n\n*Legal basis:*\n{citation_text}"
+        else:
+            reply = f"🇳🇵 *Hak Saathi*\n\n{answer}"
+
+    twilio_client.messages.create(
+        body=reply,
+        from_=TWILIO_NUMBER,
+        to=phone_number
+    )
+
+    return {"status": "ok"}
+
+
 # ── HEALTH ───────────────────────────────────────────────
 @app.get("/")
 def health():
@@ -840,4 +946,4 @@ def health():
 @app.get("/api/test")
 def test_endpoint():
     print("🟢 TEST ENDPOINT HIT")
-    return {"message": "hello"}  # reload trigger
+    return {"message": "hello"}

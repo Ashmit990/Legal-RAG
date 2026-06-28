@@ -27,9 +27,9 @@ yarn-error.log*
 my-app/.next/
 my-app/out/
 
-# Vector DB (large binary files)
-backend/legal_db/
-
 # OS
 .DS_Store
 Thumbs.db
+
+# ngrok binary
+backend/ngrok.exe
